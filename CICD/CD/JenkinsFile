@@ -1,0 +1,64 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'linux-webapp'
+        IMAGE_TAG = 'v1'
+        CONTAINER_NAME = 'web-app'
+        HOST_PORT = '8082'
+    }
+
+    stages {
+        stage('Docker Validation') {
+            steps {
+                sh '''
+                    docker --version
+                    docker info
+                '''
+            }
+        }
+
+        stage('Get Latest Local Image') {
+            steps {
+                sh '''
+                    docker image inspect ${IMAGE_NAME}:${IMAGE_TAG}
+                '''
+            }
+        }
+
+        stage('Stop Existing Container') {
+            steps {
+                sh '''
+                    if docker container inspect ${CONTAINER_NAME} >/dev/null 2>&1; then
+                        docker stop ${CONTAINER_NAME}
+                        docker rm ${CONTAINER_NAME}
+                    fi
+                '''
+            }
+        }
+
+        stage('Start Latest Container') {
+            steps {
+                sh '''
+                    docker run -d \
+                        --pull=never \
+                        --name ${CONTAINER_NAME} \
+                        -p ${HOST_PORT}:80 \
+                        ${IMAGE_NAME}:${IMAGE_TAG}
+
+                    docker ps
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CD Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CD Pipeline failed!'
+        }
+    }
+}

@@ -1,0 +1,62 @@
+pipeline {
+    agent any
+
+    options {
+        skipDefaultCheckout(true)
+    }
+
+    environment {
+        IMAGE_NAME = 'linux-webapp'
+        IMAGE_TAG = 'v1'
+    }
+
+    stages {
+        stage('Clone Repository') {
+            steps {
+                sh '''
+                    if [ ! -d "web-app/.git" ]; then
+                        git clone https://github.com/thealilabs/ci-cd-begins.git
+                    else
+                        cd web-app
+                        git pull
+                    fi
+                '''
+            }
+        }
+
+        stage('Docker Validation') {
+            steps {
+                dir('web-app') {
+                    sh '''
+                        pwd
+                        ls -la
+                        docker --version
+                        docker info
+                        test -f Dockerfile
+                    '''
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                dir('web-app') {
+                    sh '''
+                        docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                        docker images ${IMAGE_NAME}
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CI Pipeline failed!'
+        }
+    }
+}
